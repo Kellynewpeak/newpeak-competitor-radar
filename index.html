@@ -163,7 +163,7 @@ const lead = [...D.brands].sort((x, y) => y.recent - x.recent)[0];
 $('date').textContent = `${D.date} · 수집 ${D.runs.length}일차`;
 $('alert').textContent = dealNew.length ? `새 오퍼 ${dealNew.length}건` : '새 오퍼 없음';
 $('heroSub').textContent = `최근 ${N}일 · Meta 광고 라이브러리(대한민국, 게재 중)`;
-$('headline').textContent = rg.length ? `경쟁사 ${new Set(recent.map((a) => a.page_id)).size}곳이 ${D.label} 광고 ${recent.length}개를 새로 켰습니다${lead && lead.recent ? ` — ${lead.name}가 ${lead.recent}개로 가장 활발` : ''}` : `새로 켜진 경쟁사 ${D.label} 광고가 없습니다`;
+$('headline').textContent = rg.length ? `경쟁사 ${new Set(recent.map((a) => a.page_id)).size}곳이 ${D.label} 광고 ${recent.length}개를 새로 켰습니다${lead && lead.recent ? ` — ${lead.name}${((c) => c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가')(lead.name.charCodeAt(lead.name.length - 1))} ${lead.recent}개로 가장 활발` : ''}` : `새로 켜진 경쟁사 ${D.label} 광고가 없습니다`;
 $('tiles').innerHTML = [
   ['lime', `최근 ${N}일 신규`, recent.length, `${rg.length}묶음`],
   ['', `게재 중 관련 광고`, active.length, `경쟁사 ${D.brands.length}곳`],
