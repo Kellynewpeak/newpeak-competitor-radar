@@ -137,7 +137,7 @@ $('introLabel').textContent = `META 광고 라이브러리 · ${D.keywords}`;
 $('brandsSub').textContent = '검색 노출 순위 순 · 썸네일은 브랜드 내 노출 1위 소재';
 const N = D.rules.recent_days;
 const byId = Object.fromEntries(D.ads.map((a) => [a.id, a]));
-const groups = (ads) => { const m = new Map(); for (const a of ads) { const t = (a.title||'').replace(/\s+/g,' ').trim(); const k = a.page_id+'|'+t; if (!m.has(k)) m.set(k, {key:k, page_name:a.page_name, title:t, isDeal:false, tags:new Set(), ads:[]}); const g = m.get(k); g.ads.push(a); if (a.isDeal) g.isDeal = true; a.tags.forEach((x) => g.tags.add(x)); } return [...m.values()].map((g) => { g.ads.sort((x, y) => (x.impRank ?? 999) - (y.impRank ?? 999)); g.rep = g.ads.find((a) => a.video || a.poster) || g.ads[0]; g.label = g.title || (g.rep.body || '').slice(0, 44) || '(문구 없음)'; return g; }); };
+const groups = (ads) => { const m = new Map(); for (const a of ads) { const t = (a.title||'').replace(/\s+/g,' ').trim(); const k = a.page_id+'|'+(t || (a.body||'').replace(/\s+/g,' ').trim().slice(0,60) || a.id); /* 링크 문구가 없는 광고는 본문(없으면 광고 ID)으로 나눠, 서로 다른 소재가 한 묶음으로 합쳐지지 않게 한다 */ if (!m.has(k)) m.set(k, {key:k, page_name:a.page_name, title:t, isDeal:false, tags:new Set(), ads:[]}); const g = m.get(k); g.ads.push(a); if (a.isDeal) g.isDeal = true; a.tags.forEach((x) => g.tags.add(x)); } return [...m.values()].map((g) => { g.ads.sort((x, y) => (x.impRank ?? 999) - (y.impRank ?? 999)); g.rep = g.ads.find((a) => a.video || a.poster) || g.ads[0]; const bd = (g.rep.body || '').replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim(); g.label = g.title || bd.slice(0, 44) || '문구 없는 소재'; return g; }); };
 const saved = (key) => { const d = [...D.decisions].reverse().find((x) => x.key === key); return d ? d.choice : local[key]; };
 const dday = (s) => Math.round((Date.parse(D.date) - Date.parse(s)) / 864e5);
 const ago = (n) => n === 0 ? '오늘' : n === 1 ? '어제' : n + '일 전';
@@ -157,6 +157,8 @@ const recent = active.filter((a) => a.isRecent);
 const rg = groups(recent).map((g) => ({...g, first: g.ads.map((a) => a.startDate).sort().at(-1)}))
   .sort((x, y) => (y.isDeal - x.isDeal) || y.first.localeCompare(x.first) || y.ads.length - x.ads.length);
 const dealNew = rg.filter((g) => g.isDeal);
+// 지금 볼 광고: 한 브랜드가 칸을 다 차지하거나, 문구 없는 소재만 쓰는 브랜드가 빠지지 않게 브랜드별로 돌아가며 고른다(1바퀴에 브랜드당 1개).
+const pickNow = (list, n) => { const by = new Map(); for (const g of list) { const pid = g.ads[0].page_id; if (!by.has(pid)) by.set(pid, []); by.get(pid).push(g); } const qs = [...by.values()], out = []; while (out.length < n && qs.some((q) => q.length)) for (const q of qs) { if (q.length && out.length < n) out.push(q.shift()); } return out; };
 const dealShare = active.length ? Math.round(100 * active.filter((a) => a.isDeal).length / active.length) : 0;
 const lead = [...D.brands].sort((x, y) => y.recent - x.recent)[0];
 
@@ -174,7 +176,7 @@ $('tiles').innerHTML = [
 const gReel = (g) => { const n = dday(g.first); const s = saved(g.key);
   const tags = [...(g.isDeal ? [[[...g.tags].filter((t) => t !== '행사')[0] || '오퍼', 'lime']] : []), [`${ago(n)}`, n <= 1 ? 'dark' : '']];
   return reel(g.rep, { title: g.label, tags, meta: `소재 ${g.ads.length}개`, acts: g.isDeal ? `<div class="acts" data-key="${esc(g.key)}">${Object.entries(CH).map(([k, l]) => `<button data-c="${k}" title="${CHL[k]}" class="${s === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '' }); };
-$('nowBody').innerHTML = rg.length ? `<div class="reels">${rg.slice(0, 10).map(gReel).join('')}</div>` : '<div class="glass empty">새로 켜진 광고가 없습니다.</div>';
+$('nowBody').innerHTML = rg.length ? `<div class="reels">${pickNow(rg, 10).map(gReel).join('')}</div>` : '<div class="glass empty">새로 켜진 광고가 없습니다.</div>';
 
 const fl = groups(D.ads.filter((a) => a.isFlash)).map((g) => ({...g, first: g.ads.map((a) => a.startDate).sort()[0]})).sort((x, y) => y.first.localeCompare(x.first));
 $('flashSub').textContent = `${D.rules.flash_max_days}일 안에 꺼진 오퍼형`;
