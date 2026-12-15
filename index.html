@@ -123,7 +123,7 @@ footer{margin:36px 6px 0;font-size:12px;color:var(--sub);line-height:1.7}
 </section>
 
 <section id="social" hidden>
- <div class="head"><h2>협찬·리뷰 콘텐츠</h2><span id="socialSub"></span></div>
+ <div class="head"><h2>협찬·리뷰</h2><span id="socialSub"></span></div>
  <div class="chips" id="socialFilter"></div>
  <div id="socialBody"></div>
 </section>
@@ -241,7 +241,7 @@ renderSocial = function () {
   $('social').hidden = !on; $('dockSocial').hidden = !on; if (!on) return;
   const all = D.social, paid = all.filter((p) => p.kind === '협찬'), own = all.filter((p) => p.kind === '브랜드');
   const list = socF ? all.filter((p) => p.kind === socF) : all;
-  $('socialSub').textContent = `인스타 ${D.hashtags.map((h) => '#' + h).join(' · ')} 인기 게시물 · 최근 30일에 본 ${all.length}개 · 협찬 ${paid.length}개 · 협찬은 Meta 협찬 표시 또는 #광고·#협찬·제공받음 문구, 브랜드 계정은 계정 이름으로 추정`;
+  $('socialSub').textContent = `인스타 ${D.hashtags.map((h) => '#' + h).join(' · ')} 인기 게시물 · 최근 30일에 본 ${all.length}개 · 협찬 ${paid.length}개`; $('socialBody').title = '협찬: Meta 협찬 표시 또는 #광고·#협찬·제공받음 문구 / 브랜드 계정: 계정 이름으로 추정';
   $('socialFilter').innerHTML = [['', `전체 ${all.length}`], ['협찬', `협찬 ${paid.length}`], ['리뷰·일반', `리뷰·일반 ${all.length - paid.length - own.length}`], ['브랜드', `브랜드 계정 ${own.length}`]].map(([k, l]) => `<button data-sf="${k}" class="${socF === k ? 'on' : ''}">${l}</button>`).join('');
   const dstr = (t) => t ? new Date(t * 1000).toISOString().slice(0, 10) : '';
   $('socialBody').innerHTML = list.length ? `<div class="reels">${list.slice(0, 40).map((p) => reel({ id: 'ig_' + p.code, url: p.url, poster: p.thumb, video: '', page_name: '@' + p.user }, {
