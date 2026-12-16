@@ -51,9 +51,13 @@ h2{font-size:21px;margin:0;letter-spacing:-.03em}
 .snd{position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:rgba(25,26,24,.6);color:#fff;font-size:14px;display:none;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px)}
 .reel.playing .snd{display:flex}
 .cap{position:absolute;left:8px;right:8px;bottom:8px;z-index:2;padding:11px 13px;border-radius:20px;background:rgba(255,255,255,.72);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--edge)}
-.cap{transition:opacity .2s,transform .2s}
-.reel.playing .cap{opacity:0;transform:translateY(8px)}
-.reel.playing .cap:hover{opacity:1;transform:none}
+/* 커서를 올리면(영상·이미지 모두) 캡션 박스를 걷어 소재를 보이게 한다. 대응 버튼만 작게 남긴다. */
+.cap{transition:background .18s,border-color .18s,box-shadow .18s}
+.cap>*{transition:opacity .18s}
+.reel:hover .cap{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.reel:hover .cap>:not(.acts){opacity:0}
+.reel:hover .acts button{background:rgba(255,255,255,.88);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.reel:hover .acts button.on{background:var(--dark)}
 .cap small{display:block;font-size:11.5px;font-weight:700;color:var(--sub)}
 .cap b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.35;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 .cap .meta{display:flex;justify-content:space-between;align-items:center;margin-top:5px;font-size:11.5px;color:var(--sub)}
