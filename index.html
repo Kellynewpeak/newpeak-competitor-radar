@@ -184,11 +184,14 @@ const saved = (key) => { const d = [...D.decisions].reverse().find((x) => x.key 
 const dday = (s) => Math.round((Date.parse(D.date) - Date.parse(s)) / 864e5);
 const ago = (n) => n === 0 ? '오늘' : n === 1 ? '어제' : n + '일 전';
 
+// Meta 소재 주소는 며칠 뒤 만료된다(oe=). 만료된 주소는 재생을 시도하지 않고 바로 알린다.
+const expired = (u) => { const m = String(u || '').match(/[?&]oe=([0-9A-Fa-f]+)/); return !!m && parseInt(m[1], 16) * 1000 < Date.now(); };
 function reel(a, o = {}) {
+  if (expired(a.video) || expired(a.poster)) a = { ...a, video: expired(a.video) ? '' : a.video, poster: expired(a.poster) ? '' : a.poster, gone: true };
   const tags = (o.tags || []).map(([t, c]) => `<span class="badge ${c || ''}">${esc(t)}</span>`).join('');
   const media = a.poster || a.video
     ? `${a.poster ? `<img src="${esc(a.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${a.video ? `<video muted loop playsinline preload="none" data-src="${esc(a.video)}"></video><button class="snd" title="소리 켜기/끄기">🔇</button>` : ''}`
-    : `<div class="nomedia">소재 주소 없음<br>라이브러리에서 확인</div>`;
+    : `<div class="nomedia">${a.gone ? '소재 주소가 만료됐습니다<br>↗로 라이브러리에서 보기' : '소재 주소 없음<br>라이브러리에서 확인'}</div>`;
   const cap = o.cap === false ? '' : `<div class="cap"><small>${esc(o.brand ?? a.page_name)}</small><b>${esc(o.title ?? a.title ?? '')}</b>
    <div class="meta"><span>${esc(o.meta || '')}</span><a href="${a.url}" target="_blank" rel="noopener" title="광고 라이브러리에서 열기">↗</a></div>${o.acts || ''}</div>`;
   return `<div class="reel" data-id="${a.id}"><div class="tag">${tags}</div>${media}${cap}</div>`;
