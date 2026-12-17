@@ -248,7 +248,7 @@ renderAll = function () {
   const gs = groups(active.filter((a) => !cur || a.page_id === cur)).sort((x, y) => (cur ? (x.rep.impRank ?? 999) - (y.rep.impRank ?? 999) : y.rep.start - x.rep.start));
   // 영상과 이미지를 나눠 본다. 묶음 안에 영상이 하나라도 있으면 영상.
   const isVid = (g) => g.ads.some((a) => a.video);
-  const vids = gs.filter(isVid), imgs = gs.filter((g) => !isVid(g));
+  const vids = gs.filter(isVid).map((g) => g.rep.video ? g : { ...g, rep: g.ads.find((a) => a.video) }), imgs = gs.filter((g) => !isVid(g));
   $('kind').innerHTML = [['video', '영상', vids.length], ['image', '이미지', imgs.length]].map(([k, l, n]) => `<button data-k="${k}" class="${kind === k ? 'on' : ''}">${l}<b>${n}</b></button>`).join('');
   const shown = kind === 'video' ? vids : imgs;
   $('allSub').textContent = `${kind === 'video' ? '영상' : '이미지'} ${shown.length}묶음 · ${cur ? '노출 많은 순' : '최근 시작 순'}`;
