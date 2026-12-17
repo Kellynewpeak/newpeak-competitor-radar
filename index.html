@@ -45,11 +45,15 @@ h2{font-size:21px;margin:0;letter-spacing:-.03em}
 .reel{position:relative;aspect-ratio:9/15;border-radius:var(--r);overflow:hidden;background:#b9bbb6;border:1px solid var(--edge);box-shadow:var(--shadow);cursor:pointer;isolation:isolate}
 .reel img,.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .reel video{opacity:0;transition:opacity .2s}.reel.playing video{opacity:1}
-.reel .tag{position:absolute;top:10px;left:10px;z-index:2;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 56px)}
+.reel .tag{position:absolute;top:10px;left:10px;z-index:2;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 112px)}
 .badge{border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);white-space:nowrap}
 .badge.lime{background:var(--lime);color:var(--lime-ink)}.badge.dark{background:rgba(25,26,24,.78);color:#fff}
 .snd{position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;border-radius:50%;border:0;background:rgba(25,26,24,.6);color:#fff;font-size:14px;display:none;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px)}
 .reel.playing .snd{display:flex}
+/* 소재로 가는 버튼: 캡션이 걷혀도 항상 보이게 카드 오른쪽 위에 둔다 */
+.go{position:absolute;top:10px;right:10px;z-index:4;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;color:#fff;background:rgba(25,26,24,.72);text-decoration:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+.go:hover{background:var(--dark);box-shadow:0 0 0 2px var(--lime)}
+.reel .snd{top:46px}
 .reel.loading::after{content:"";position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .8s linear infinite;z-index:3;pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .reel.failed::after{content:"영상을 불러오지 못했습니다 · ↗로 열기";position:absolute;top:44%;left:12px;right:12px;text-align:center;font-size:12px;font-weight:700;color:#fff;background:rgba(25,26,24,.72);border-radius:12px;padding:8px 10px;z-index:3;pointer-events:none}
@@ -194,7 +198,8 @@ function reel(a, o = {}) {
     : `<div class="nomedia">${a.gone ? '소재 주소가 만료됐습니다<br>↗로 라이브러리에서 보기' : '소재 주소 없음<br>라이브러리에서 확인'}</div>`;
   const cap = o.cap === false ? '' : `<div class="cap"><small>${esc(o.brand ?? a.page_name)}</small><b>${esc(o.title ?? a.title ?? '')}</b>
    <div class="meta"><span>${esc(o.meta || '')}</span><a href="${a.url}" target="_blank" rel="noopener" title="광고 라이브러리에서 열기">↗</a></div>${o.acts || ''}</div>`;
-  return `<div class="reel" data-id="${a.id}"><div class="tag">${tags}</div>${media}${cap}</div>`;
+  const go = a.url ? `<a class="go" href="${a.url}" target="_blank" rel="noopener" title="새 창에서 열기">${esc(o.go || '광고 보기')} ↗</a>` : '';
+  return `<div class="reel" data-id="${a.id}"><div class="tag">${tags}</div>${go}${media}${cap}</div>`;
 }
 
 active = D.ads.filter((a) => a.status === 'active');
@@ -268,7 +273,7 @@ renderSocial = function () {
   $('socialSub').textContent = `인스타 ${D.hashtags.map((h) => '#' + h).join(' · ')} 인기 게시물 · 최근 30일에 본 ${all.length}개 · 협찬 ${paid.length}개`; $('socialBody').title = '협찬: Meta 협찬 표시 또는 #광고·#협찬·제공받음 문구 / 브랜드 계정: 계정 이름으로 추정';
   $('socialFilter').innerHTML = [['', `전체 ${all.length}`], ['협찬', `협찬 ${paid.length}`], ['리뷰·일반', `리뷰·일반 ${all.length - paid.length - own.length}`], ['브랜드', `브랜드 계정 ${own.length}`]].map(([k, l]) => `<button data-sf="${k}" class="${socF === k ? 'on' : ''}">${l}</button>`).join('');
   const dstr = (t) => t ? new Date(t * 1000).toISOString().slice(0, 10) : '';
-  $('socialBody').innerHTML = list.length ? `<div class="reels">${list.slice(0, 40).map((p) => reel({ id: 'ig_' + p.code, url: p.url, poster: p.thumb, video: '', page_name: '@' + p.user }, {
+  $('socialBody').innerHTML = list.length ? `<div class="reels">${list.slice(0, 40).map((p) => reel({ id: 'ig_' + p.code, url: p.url, poster: p.thumb, video: '', page_name: '@' + p.user }, { go: '게시물 보기',
       brand: (p.brand ? p.brand + ' · ' : '') + '@' + p.user + (p.mentions.length ? ' → @' + p.mentions.slice(0, 2).join(' @') : ''),
       title: (p.cap || '').replace(/\s+/g, ' ').trim().slice(0, 80) || '(캡션 없음)',
       tags: [[p.kind === '협찬' ? (p.paid ? '협찬 표시' : '협찬') : p.kind === '브랜드' ? (p.brand ? '경쟁사' : '브랜드') : '리뷰', p.kind === '협찬' ? 'lime' : p.kind === '브랜드' ? 'dark' : ''], [dstr(p.taken).slice(2).replace(/-/g, '.'), p.today ? 'dark' : '']],
