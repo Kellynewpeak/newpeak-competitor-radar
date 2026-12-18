@@ -336,8 +336,13 @@ const play = (r) => { const v = r.querySelector('video'); if (!v) return; if (pl
   v.onplaying = () => r.classList.remove('loading');
   v.onerror = () => { if (!v.getAttribute('src')) return; r.classList.remove('playing', 'loading'); r.classList.add('failed'); };
   v.play().catch(() => { if (playing !== r) return; v.muted = true; v.play().catch(() => { r.classList.remove('loading'); r.classList.add('failed'); }); }); };
-document.addEventListener('mouseover', (e) => { const r = e.target.closest('.reel'); if (r && r !== playing) play(r); });
-document.addEventListener('mouseout', (e) => { const r = e.target.closest('.reel'); if (r && !r.contains(e.relatedTarget)) stop(r); });
+// 커서 아래 카드를 직접 찾아 재생한다. mouseover 에만 기대면 스크롤로 카드가 커서 밑에 들어왔을 때 재생이 안 된다.
+let px = -1, py = -1, scrollT;
+const under = () => { if (px < 0) return; const el = document.elementFromPoint(px, py); const r = el && el.closest('.reel'); if (r === playing) return; if (playing) stop(playing); if (r && r.querySelector('video')) play(r); };
+document.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; px = e.clientX; py = e.clientY; under(); }, { passive: true });
+addEventListener('scroll', () => { clearTimeout(scrollT); scrollT = setTimeout(under, 80); }, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { px = py = -1; if (playing) stop(playing); });
+addEventListener('blur', () => { if (playing) stop(playing); });
 document.addEventListener('click', (e) => {
   const snd = e.target.closest('.snd'); if (snd) { const v = snd.parentElement.querySelector('video'); v.muted = !v.muted; snd.textContent = v.muted ? '🔇' : '🔊'; return; }
   const act = e.target.closest('button[data-c]'); if (act) { const key = act.parentElement.dataset.key; local[key] = local[key] === act.dataset.c ? undefined : act.dataset.c; try { localStorage.setItem('radar-decisions', JSON.stringify(local)); } catch {} [...act.parentElement.children].forEach((x) => x.classList.toggle('on', x.dataset.c === local[key])); return; }
