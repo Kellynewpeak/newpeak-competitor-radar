@@ -56,6 +56,7 @@ h2{font-size:21px;margin:0;letter-spacing:-.03em}
 .reel .snd{top:46px}
 .reel.loading::after{content:"";position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .8s linear infinite;z-index:3;pointer-events:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+.reel.blocked::after{content:"▶ 누르면 재생";position:absolute;top:44%;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;color:#fff;background:rgba(25,26,24,.78);border-radius:999px;padding:9px 16px;z-index:3;pointer-events:none;white-space:nowrap}
 .reel.failed::after{content:"영상을 불러오지 못했습니다 · ↗로 열기";position:absolute;top:44%;left:12px;right:12px;text-align:center;font-size:12px;font-weight:700;color:#fff;background:rgba(25,26,24,.72);border-radius:12px;padding:8px 10px;z-index:3;pointer-events:none}
 .cap{position:absolute;left:8px;right:8px;bottom:8px;z-index:2;padding:11px 13px;border-radius:20px;background:rgba(255,255,255,.72);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--edge)}
 /* 커서를 올리면(영상·이미지 모두) 캡션 박스를 걷어 소재를 보이게 한다. 대응 버튼만 작게 남긴다. */
@@ -332,12 +333,16 @@ render(startIdx);
 
 // 호버 재생
 let playing = null;
-const stop = (r) => { const v = r.querySelector('video'); if (v) { v.pause(); /* 멈춘 영상은 내려놓아 브라우저 동시 재생기 한도에 걸리지 않게 한다 */ if (v.getAttribute('src')) { v.removeAttribute('src'); v.load(); } } r.classList.remove('playing', 'loading', 'failed'); if (playing === r) playing = null; };
-const play = (r) => { const v = r.querySelector('video'); if (!v) return; if (playing && playing !== r) stop(playing); r.classList.remove('failed'); r.classList.add('playing', 'loading'); playing = r;
-  if (!v.getAttribute('src')) v.src = v.dataset.src;
-  v.onplaying = () => r.classList.remove('loading');
-  v.onerror = () => { if (!v.getAttribute('src')) return; r.classList.remove('playing', 'loading'); r.classList.add('failed'); };
-  v.play().catch(() => { if (playing !== r) return; v.muted = true; v.play().catch(() => { r.classList.remove('loading'); r.classList.add('failed'); }); }); };
+const stop = (r) => { const v = r.querySelector('video'); if (v) { v.pause(); /* 멈춘 영상은 내려놓아 브라우저 동시 재생기 한도에 걸리지 않게 한다 */ if (v.getAttribute('src')) { v.removeAttribute('src'); v.load(); } } r.classList.remove('playing', 'loading', 'failed', 'blocked'); if (playing === r) playing = null; };
+const play = (r) => { const v = r.querySelector('video'); if (!v) return; if (playing && playing !== r) stop(playing); r.classList.remove('failed', 'blocked'); r.classList.add('playing', 'loading'); playing = r;
+  // 사파리 등은 innerHTML 로 넣은 muted 속성을 무시해 자동 재생을 막는다 → 재생 직전에 속성으로 다시 켠다
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  if (!v.getAttribute('src')) { v.src = v.dataset.src; v.load(); }
+  v.onplaying = () => r.classList.remove('loading', 'blocked');
+  v.onerror = () => { if (!v.getAttribute('src') || playing !== r) return; r.classList.remove('playing', 'loading'); r.classList.add('failed'); };
+  const p = v.play(); if (p && p.catch) p.catch((err) => { if (playing !== r) return; r.classList.remove('loading');
+    // 브라우저가 자동 재생을 막으면(저전력 모드·자동 재생 끔 등) 한 번 누르면 재생되게 안내한다
+    if (err && err.name === 'NotAllowedError') r.classList.add('blocked'); else if (err && err.name !== 'AbortError') r.classList.add('failed'); }); };
 // 커서 아래 카드를 직접 찾아 재생한다. mouseover 에만 기대면 스크롤로 카드가 커서 밑에 들어왔을 때 재생이 안 된다.
 let px = -1, py = -1, scrollT;
 const under = () => { if (px < 0) return; const el = document.elementFromPoint(px, py); const r = el && el.closest('.reel'); if (r === playing) return; if (playing) stop(playing); if (r && r.querySelector('video')) play(r); };
@@ -357,7 +362,7 @@ document.addEventListener('click', (e) => {
   const f = e.target.closest('button[data-f]'); if (f) { cur = f.dataset.f; renderAll(); return; }
   const bb = e.target.closest('button[data-brand]'); if (bb) { cur = bb.dataset.brand; renderAll(); $('all').scrollIntoView(); return; }
   if (e.target.closest('a')) return;
-  const r = e.target.closest('.reel'); if (r) { r.classList.contains('playing') ? stop(r) : play(r); }
+  const r = e.target.closest('.reel'); if (r) { const v = r.querySelector('video'); if (v && r.classList.contains('playing') && v.paused) { r.classList.remove('blocked'); v.muted = true; v.play().catch(() => {}); return; } r.classList.contains('playing') ? stop(r) : play(r); }
 });
 let qt; $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(runSearch, 120); });
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { runSearch(); if ($('q').value.trim()) $('search').scrollIntoView(); } if (e.key === 'Escape') { $('q').value = ''; runSearch(); $('q').blur(); } });
